@@ -1,0 +1,150 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from './BaseLayout.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import ReadingToolbar from '../components/ReadingToolbar.astro';
+import TableOfContents from '../components/TableOfContents.astro';
+import { estimateReadingTime, formatDate, siteConfig } from '../data/site';
+import { sitePath } from '../utils/paths';
+
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  post: CollectionEntry<'posts'>;
+  headings: Heading[];
+  relatedPosts?: CollectionEntry<'posts'>[];
+}
+
+const { post, headings, relatedPosts = [] } = Astro.props;
+const readingTime = estimateReadingTime(post.body, post.data.readingTime);
+const title = `${post.data.title} · ${siteConfig.name}`;
+const feedbackUrl = `${siteConfig.repository}issues/new?title=${encodeURIComponent(`[文章反馈] ${post.data.title}`)}&body=${encodeURIComponent(`文章链接：${Astro.url.toString()}\n\n反馈内容：`)}`;
+---
+
+<BaseLayout title={title} description={post.data.description} article>
+  <div class="reading-progress" data-reading-progress></div>
+  <div class="article-page-shell">
+    <div class="article-breadcrumb"><a href={sitePath('/archives/')}>文章</a><span>/</span><span>{post.data.category}</span></div>
+    <header class="article-header">
+      <div class="article-kicker"><span class="kicker-dot"></span>{post.data.series ?? 'FIELD NOTE'}<span class="kicker-line"></span>{formatDate(post.data.publishedAt)}</div>
+      <h1>{post.data.title}</h1>
+      <p class="article-lede">{post.data.description}</p>
+      <div class="article-meta-row">
+        <span>{readingTime} 分钟阅读</span>
+        {post.data.updatedAt && <span>更新于 {formatDate(post.data.updatedAt)}</span>}
+        <span class="meta-spacer"></span>
+        {post.data.tags.map((tag) => <a href={sitePath(`/tags/${encodeURIComponent(tag)}/`)}>#{tag}</a>)}
+      </div>
+    </header>
+
+    <div class="article-layout">
+      <aside class="article-aside article-aside-left">
+        <ReadingToolbar slug={post.slug} />
+        <div class="article-aside-note"><span>READ SLOWLY</span><p>好的教程不是信息堆积，而是一条能走通的路径。</p></div>
+      </aside>
+      <article class="article-main" data-post-slug={post.slug}>
+        <div class="mobile-toc"><TableOfContents headings={headings} /></div>
+        <div class="prose" id="article-content">
+          <slot />
+        </div>
+        <div class="article-endmark"><span></span><span></span><span></span></div>
+        <div class="article-feedback">
+          <div><span class="feedback-label">FOUND A GAP?</span><strong>发现错误或有更好的补充？</strong></div>
+          <a href={feedbackUrl} target="_blank" rel="noreferrer">提交反馈 <span>↗</span></a>
+        </div>
+      </article>
+      <aside class="article-aside article-aside-right"><TableOfContents headings={headings} /></aside>
+    </div>
+  </div>
+
+  {relatedPosts.length > 0 && (
+    <section class="related-section page-section">
+      <div class="section-heading"><div><span class="section-eyebrow">CONTINUE READING</span><h2>接着读</h2></div><a href={sitePath('/archives/')}>查看全部 <span>↗</span></a></div>
+      <div class="article-grid related-grid">
+        {relatedPosts.slice(0, 3).map((related) => <ArticleCard post={related} />)}
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<script>
+  function initArticleProgress() {
+    const progress = document.querySelector<HTMLElement>('[data-reading-progress]');
+    const article = document.querySelector<HTMLElement>('#article-content');
+    if (!progress || !article || progress.hasAttribute('data-bound')) return;
+    progress.setAttribute('data-bound', 'true');
+    const update = () => {
+      const rect = article.getBoundingClientRect();
+      const total = Math.max(1, article.scrollHeight - window.innerHeight * 0.55);
+      const current = Math.max(0, Math.min(total, window.innerHeight * 0.45 - rect.top));
+      progress.style.transform = `scaleX(${current / total})`;
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+  }
+
+  function initArticleEnhancements() {
+    const article = document.querySelector<HTMLElement>('#article-content');
+    if (!article || article.hasAttribute('data-enhanced')) return;
+    article.setAttribute('data-enhanced', 'true');
+
+    const slug = document.querySelector<HTMLElement>('[data-post-slug]')?.dataset.postSlug;
+    if (slug) {
+      const historyKey = 'dearlicy-reading-history';
+      const history = JSON.parse(localStorage.getItem(historyKey) ?? '[]') as Array<{ slug: string; viewedAt: number }>;
+      const next = [{ slug, viewedAt: Date.now() }, ...history.filter((item) => item.slug !== slug)].slice(0, 20);
+      localStorage.setItem(historyKey, JSON.stringify(next));
+    }
+
+    article.querySelectorAll<HTMLPreElement>('pre').forEach((pre) => {
+      if (pre.querySelector('[data-copy-code]')) return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'code-copy';
+      button.dataset.copyCode = 'true';
+      button.textContent = '复制';
+      button.setAttribute('aria-label', '复制代码');
+      button.addEventListener('click', async () => {
+        const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+        await navigator.clipboard?.writeText(code);
+        button.textContent = '已复制';
+        window.setTimeout(() => { button.textContent = '复制'; }, 1600);
+      });
+      pre.append(button);
+    });
+
+    const lightbox = document.createElement('dialog');
+    lightbox.className = 'image-lightbox';
+    const enlarged = document.createElement('img');
+    enlarged.alt = '';
+    lightbox.append(enlarged);
+    lightbox.addEventListener('click', () => lightbox.close());
+    document.body.append(lightbox);
+    article.querySelectorAll<HTMLImageElement>('img').forEach((image) => {
+      image.tabIndex = 0;
+      image.setAttribute('role', 'button');
+      image.setAttribute('aria-label', '放大图片');
+      const openImage = () => {
+        enlarged.src = image.currentSrc || image.src;
+        enlarged.alt = image.alt;
+        lightbox.showModal();
+      };
+      image.addEventListener('click', openImage);
+      image.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openImage();
+        }
+      });
+    });
+  }
+
+  initArticleProgress();
+  initArticleEnhancements();
+  document.addEventListener('astro:page-load', initArticleProgress);
+  document.addEventListener('astro:page-load', initArticleEnhancements);
+</script>

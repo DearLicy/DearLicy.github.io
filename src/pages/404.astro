@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { sitePath } from '../utils/paths';
+---
+
+<BaseLayout title="页面不存在 · DearLicy Notes" description="你访问的页面不存在。" noindex>
+  <section class="not-found page-section">
+    <div>
+      <strong>LOST IN THE INDEX</strong>
+      <h1>404</h1>
+      <p>这条路径还没有被写下来。</p>
+      <a class="button-primary" href={sitePath('/')}>回到首页 <span>↗</span></a>
+    </div>
+  </section>
+</BaseLayout>

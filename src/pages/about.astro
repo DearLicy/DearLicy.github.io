@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../data/site';
+import { sitePath } from '../utils/paths';
+---
+
+<BaseLayout title="关于 · DearLicy Notes" description="关于这个知识库、作者和写作方式。">
+  <section class="simple-hero page-section">
+    <span class="eyebrow">A NOTE ABOUT THIS PLACE</span>
+    <h1>你好，<br /><em>这里是我的工作台。</em></h1>
+    <p>一个不急着追热点的技术知识库。把做过的事写下来，让下一次遇到相似问题时，可以从更远的地方开始。</p>
+  </section>
+  <section class="page-section about-grid">
+    <div class="about-statement">我喜欢把软件当作一种写作：先找到结构，再决定表达。</div>
+    <div class="about-copy">
+      <p>这里会记录前端界面、自动化工具、静态站点、部署实践和独立项目。文章会尽量解释为什么这样做，而不仅仅是贴出最后的代码。</p>
+      <p>这个站点本身也是一篇持续更新的文章：它使用 Astro 生成静态页面，通过 GitHub Actions 发布到 GitHub Pages，不依赖 VPS 或数据库。</p>
+      <div class="about-list">
+        <div><span>FOCUS</span><strong>界面 / 工具 / 系统</strong></div>
+        <div><span>FORMAT</span><strong>教程 / 复盘 / 观察</strong></div>
+        <div><span>STACK</span><strong>Astro / TypeScript / MDX</strong></div>
+        <div><span>CONTACT</span><strong><a href={siteConfig.github}>GitHub ↗</a></strong></div>
+      </div>
+    </div>
+  </section>
+  <section class="page-section">
+    <a class="button-primary" href={sitePath('/archives/')}>从文章开始 <span>↗</span></a>
+  </section>
+</BaseLayout>

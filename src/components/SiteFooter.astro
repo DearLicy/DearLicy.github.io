@@ -1,0 +1,20 @@
+---
+import { siteConfig } from '../data/site';
+import { sitePath } from '../utils/paths';
+---
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-note">
+      <span class="footer-orbit" aria-hidden="true"></span>
+      <p><strong>{siteConfig.shortName} Notes</strong><br />持续记录，保持好奇。</p>
+    </div>
+    <div class="footer-links">
+      <a href={sitePath('/about/')}>关于</a>
+      <a href={sitePath('/favorites/')}>我的收藏</a>
+      <a href={sitePath('/rss.xml')}>RSS</a>
+      <a href={siteConfig.repository}>GitHub</a>
+    </div>
+    <p class="footer-meta">© {new Date().getFullYear()} {siteConfig.author} · Built with Astro</p>
+  </div>
+</footer>

@@ -1,0 +1,114 @@
+---
+title: 用 Astro 和 GitHub Pages 做一个零服务器博客
+description: 从内容模型、静态构建到 GitHub Actions，搭建一个不需要 VPS 和自有域名的教程型站点。
+publishedAt: 2026-12-18
+category: 系统
+tags:
+  - Astro
+  - GitHub Pages
+  - 部署
+  - 静态站点
+series: STATIC BY DEFAULT
+readingTime: 8
+---
+
+import Callout from '../../components/Callout.astro';
+import Steps from '../../components/Steps.astro';
+
+如果博客的核心是文章，而不是登录、订单或实时数据，那么最简单可靠的架构通常就是：把内容写进仓库，构建成 HTML，再交给静态托管平台。
+
+<Callout title="这篇方案的边界">
+  <p>它适合教程、知识库、作品集和个人日志。评论、账号、跨设备收藏等需要后端的数据能力不在首版范围内。</p>
+</Callout>
+
+## 架构先于主题
+
+最终的请求链路非常短：
+
+```text
+Markdown / MDX
+      ↓
+Astro build
+      ↓
+HTML + CSS + 少量 Islands
+      ↓
+GitHub Pages
+```
+
+文章页面在构建时生成，因此读者访问时不需要等待服务器查询数据库。搜索索引、RSS、站点地图和 Open Graph 信息也都可以在构建阶段产生。
+
+## 第一步：准备仓库
+
+推荐使用 `username.github.io` 作为仓库名。这样 GitHub Pages 会直接把它发布到根域名，不需要配置自有域名，也不需要为项目路径处理额外的前缀。
+
+<Steps>
+  <ol>
+    <li>创建公开仓库，名称使用 <code>你的用户名.github.io</code>。</li>
+    <li>在 Settings → Pages 中选择 GitHub Actions。</li>
+    <li>把 Astro 项目推送到 <code>main</code> 分支，等待工作流完成。</li>
+  </ol>
+</Steps>
+
+## 第二步：定义内容模型
+
+不要让每篇文章拥有完全不同的 front matter。稳定的字段可以帮助归档、专题和搜索保持一致：
+
+```yaml
+title: 用 Astro 和 GitHub Pages 做一个零服务器博客
+description: 一句话说明文章解决什么问题。
+publishedAt: 2026-12-18
+category: 系统
+tags:
+  - Astro
+  - GitHub Pages
+featured: false
+draft: false
+```
+
+内容模型越稳定，页面越容易演进。文章不需要知道首页怎么布局，只需要声明自己属于哪个领域、有哪些关键词，以及它是否已经准备好发布。
+
+## 第三步：只给必要的地方加交互
+
+纯静态不等于没有交互。关键是把交互放在不需要后端的地方：
+
+- 目录滚动高亮可以使用 `IntersectionObserver`。
+- 主题偏好可以保存到 `localStorage`。
+- 搜索可以使用构建时生成的 JSON 索引。
+- 收藏与阅读历史可以保存在当前浏览器。
+- 反馈按钮可以打开预填充的 GitHub Issue。
+
+这些功能不会改变页面的基本可访问性：即使 JavaScript 被关闭，文章仍然是完整的 HTML。
+
+## GitHub Actions 的最小工作流
+
+工作流只需要安装依赖、执行构建和上传 `dist/`：
+
+```yaml
+- uses: actions/checkout@v4
+- uses: actions/setup-node@v4
+  with:
+    node-version: 22
+    cache: npm
+- run: npm ci
+- run: npm run build
+- uses: actions/upload-pages-artifact@v3
+  with:
+    path: dist
+```
+
+这也是这套方案容易迁移的原因：仓库本身就是内容源，构建产物是可丢弃的，托管平台只负责提供静态文件。
+
+## 什么时候不该坚持纯静态
+
+当需求开始依赖身份和跨设备数据时，就应该承认它已经不是纯静态问题：
+
+- 用户登录和个人资料
+- 服务器保存的收藏、阅读进度
+- 评论、回复和通知
+- 在线编辑与草稿
+
+这时可以再加入 Giscus、Supabase、Cloudflare Workers 等服务。但不要为了“以后可能需要”提前把一个简单博客变成需要维护数据库的应用。
+
+<Callout type="warning" title="先把内容跑起来">
+  <p>如果一个功能不能直接提升写作或阅读质量，就先不把它放进首版。简单的发布链路本身就是最重要的基础设施。</p>
+</Callout>

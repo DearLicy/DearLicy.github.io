@@ -1,0 +1,21 @@
+---
+import { getCollection } from 'astro:content';
+import TopicCard from '../../components/TopicCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { topics } from '../../data/site';
+
+const posts = await getCollection('posts', ({ data }) => !data.draft);
+---
+
+<BaseLayout title="专题 · DearLicy Notes" description="按学习路径组织的技术专题。">
+  <section class="simple-hero page-section">
+    <span class="eyebrow">CURATED PATHS</span>
+    <h1>从领域开始，<br /><em>走出自己的路径。</em></h1>
+    <p>专题不是分类的另一种叫法，而是把一组文章组织成可以持续深入的学习路线。</p>
+  </section>
+  <section class="page-section">
+    <div class="topics-grid">
+      {topics.map((topic) => <TopicCard topic={topic} count={posts.filter((post) => post.data.category === topic.category).length} />)}
+    </div>
+  </section>
+</BaseLayout>

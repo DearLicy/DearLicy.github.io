@@ -1,0 +1,52 @@
+---
+import { navigation, siteConfig } from '../data/site';
+import { sitePath } from '../utils/paths';
+import ThemeToggle from './ThemeToggle.astro';
+
+const currentPath = Astro.url.pathname;
+---
+
+<header class="site-header" data-site-header>
+  <div class="header-inner">
+    <a class="brand" href={sitePath('/')} aria-label={`${siteConfig.name} 首页`}>
+      <span class="brand-mark" aria-hidden="true"><span></span></span>
+      <span class="brand-copy">
+        <strong>{siteConfig.shortName}<i>·</i>Notes</strong>
+        <small>KNOWLEDGE / IN MOTION</small>
+      </span>
+    </a>
+
+    <nav class="primary-nav" data-primary-nav aria-label="主导航">
+      {navigation.map((item) => (
+        <a class:list={{ active: currentPath.startsWith(sitePath(item.href)) }} href={sitePath(item.href)}>{item.label}</a>
+      ))}
+    </nav>
+
+    <div class="header-actions">
+      <button class="command-trigger" type="button" data-command-open aria-label="打开搜索">
+        <span class="command-key">⌘</span><span>搜索</span><kbd>K</kbd>
+      </button>
+      <ThemeToggle />
+      <button class="mobile-menu" type="button" data-mobile-menu aria-controls="mobile-nav" aria-expanded="false" aria-label="打开导航">
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  function initHeader() {
+    const button = document.querySelector('[data-mobile-menu]');
+    const nav = document.querySelector('[data-primary-nav]');
+    if (!button || !nav || button.hasAttribute('data-bound')) return;
+    button.setAttribute('data-bound', 'true');
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') === 'true';
+      button.setAttribute('aria-expanded', String(!open));
+      nav.classList.toggle('open', !open);
+    });
+  }
+
+  initHeader();
+  document.addEventListener('astro:page-load', initHeader);
+</script>

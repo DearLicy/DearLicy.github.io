@@ -1,0 +1,57 @@
+---
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: Heading[];
+}
+
+const { headings } = Astro.props;
+const visibleHeadings = headings.filter((heading) => heading.depth <= 3);
+---
+
+<nav class="toc" data-toc aria-label="文章目录">
+  <div class="toc-heading"><span>ON THIS PAGE</span><i></i></div>
+  {visibleHeadings.length ? (
+    <ol>
+      {visibleHeadings.map((heading) => (
+        <li class:list={{ nested: heading.depth === 3 }}><a href={`#${heading.slug}`} data-toc-link={heading.slug}>{heading.text}</a></li>
+      ))}
+    </ol>
+  ) : (
+    <p class="toc-empty">这篇文章没有目录。</p>
+  )}
+</nav>
+
+<script>
+  function initToc() {
+    const toc = document.querySelector('[data-toc]');
+    if (!toc || toc.hasAttribute('data-bound')) return;
+    toc.setAttribute('data-bound', 'true');
+    const links = [...toc.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')];
+    const headings = links
+      .map((link) => {
+        const id = link.getAttribute('data-toc-link');
+        return id ? document.getElementById(id) : null;
+      })
+      .filter((heading): heading is HTMLElement => heading instanceof HTMLElement);
+    if (!headings.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            links.forEach((link) => link.classList.toggle('active', link.getAttribute('data-toc-link') === entry.target.id));
+          }
+        });
+      },
+      { rootMargin: '-15% 0px -70% 0px', threshold: 0 }
+    );
+    headings.forEach((heading) => observer.observe(heading));
+  }
+
+  initToc();
+  document.addEventListener('astro:page-load', initToc);
+</script>

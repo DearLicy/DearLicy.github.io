@@ -1,0 +1,23 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { sitePath } from '../../utils/paths';
+
+const posts = await getCollection('posts', ({ data }) => !data.draft);
+const tagCounts = new Map<string, number>();
+posts.forEach((post) => post.data.tags.forEach((tag) => tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1)));
+const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+---
+
+<BaseLayout title="标签 · DearLicy Notes" description="按关键词浏览 DearLicy Notes 的文章。">
+  <section class="simple-hero page-section">
+    <span class="eyebrow">INDEX / TAGS</span>
+    <h1>从关键词，<br /><em>找到交叉点。</em></h1>
+    <p>标签是文章之间的隐形连线，用来发现不同专题之间重复出现的问题。</p>
+  </section>
+  <section class="page-section">
+    <div class="tag-cloud">
+      {tags.map(([tag, count]) => <a class="filter-pill" href={sitePath(`/tags/${encodeURIComponent(tag)}/`)}>#{tag} <small>{count}</small></a>)}
+    </div>
+  </section>
+</BaseLayout>

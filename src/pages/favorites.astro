@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { sitePath } from '../utils/paths';
+---
+
+<BaseLayout title="我的收藏 · DearLicy Notes" description="查看保存在当前浏览器中的文章收藏。">
+  <section class="simple-hero page-section">
+    <span class="eyebrow">LOCAL LIBRARY</span>
+    <h1>留住那些<br /><em>还想再读的文章。</em></h1>
+    <p>收藏只保存在当前浏览器，不需要登录，也不会上传任何阅读记录。</p>
+  </section>
+  <section class="page-section">
+    <div class="search-page-results" data-favorites-list><p class="palette-hint">正在读取本地收藏…</p></div>
+  </section>
+</BaseLayout>
+
+<script define:vars={{ indexUrl: sitePath('/search-index.json'), base: import.meta.env.BASE_URL }}>
+  const list = document.querySelector<HTMLElement>('[data-favorites-list]');
+  const withBase = (path) => `${base.replace(/\/$/, '')}${path}` || '/';
+  const render = (entries) => {
+    if (!list) return;
+    list.replaceChildren();
+    if (!entries.length) {
+      const empty = document.createElement('p');
+      empty.className = 'palette-hint';
+      empty.textContent = '还没有收藏文章。打开一篇文章，点击阅读工具栏里的星标即可收藏。';
+      list.append(empty);
+      return;
+    }
+    entries.forEach((entry) => {
+      const link = document.createElement('a');
+      link.className = 'search-page-result';
+      link.href = withBase(entry.url);
+      link.innerHTML = '<span class="result-copy"><strong></strong><small></small></span><span>↗</span>';
+      link.querySelector('strong')?.append(entry.title);
+      link.querySelector('small')?.append(`${entry.category} · ${entry.description}`);
+      list.append(link);
+    });
+  };
+  const saved = JSON.parse(localStorage.getItem('dearlicy-bookmarks') ?? '[]');
+  fetch(indexUrl)
+    .then((response) => response.json())
+    .then((entries) => render(saved.map((slug) => entries.find((entry) => entry.url === `/posts/${slug}/`)).filter(Boolean)))
+    .catch(() => render([]));
+</script>

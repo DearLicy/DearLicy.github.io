@@ -1,0 +1,27 @@
+---
+import { sitePath } from '../utils/paths';
+
+interface Props {
+  topic: {
+    slug: string;
+    category: string;
+    label: string;
+    description: string;
+    accent: string;
+    index: string;
+  };
+  count?: number;
+}
+
+const { topic, count = 0 } = Astro.props;
+---
+
+<a class:list={['topic-card', `accent-${topic.accent}`]} href={sitePath(`/topics/${topic.slug}/`)}>
+  <span class="topic-index">{topic.index}</span>
+  <span class="topic-symbol" aria-hidden="true"></span>
+  <span class="topic-copy">
+    <strong>{topic.label}</strong>
+    <span>{topic.description}</span>
+  </span>
+  <span class="topic-count">{String(count).padStart(2, '0')} 篇 <b>↗</b></span>
+</a>

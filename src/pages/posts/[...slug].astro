@@ -1,0 +1,24 @@
+---
+import { getCollection, render } from 'astro:content';
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts', ({ data }) => !data.draft);
+  return posts.map((post) => ({ params: { slug: post.slug }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const allPosts = await getCollection('posts', ({ data }) => !data.draft && data.category === post.data.category && data.title !== post.data.title);
+const relatedPosts = allPosts
+  .map((candidate) => ({
+    candidate,
+    score: candidate.data.tags.filter((tag) => post.data.tags.includes(tag)).length
+  }))
+  .sort((a, b) => b.score - a.score || b.candidate.data.publishedAt.valueOf() - a.candidate.data.publishedAt.valueOf())
+  .map(({ candidate }) => candidate);
+---
+
+<ArticleLayout post={post} headings={headings} relatedPosts={relatedPosts}>
+  <Content />
+</ArticleLayout>

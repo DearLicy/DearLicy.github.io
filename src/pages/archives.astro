@@ -1,0 +1,28 @@
+---
+import { getCollection } from 'astro:content';
+import ArticleCard from '../components/ArticleCard.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { sitePath } from '../utils/paths';
+
+const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf()
+);
+const categories = [...new Set(posts.map((post) => post.data.category))];
+---
+
+<BaseLayout title="文章归档 · DearLicy Notes" description="按时间浏览 DearLicy Notes 的全部文章。">
+  <section class="archive-hero page-section">
+    <span class="eyebrow">THE ARCHIVE</span>
+    <h1>所有值得<br /><em>回看的笔记。</em></h1>
+    <p>按照时间、主题和标签整理的文章。没有无限滚动，只有清楚的下一步。</p>
+  </section>
+  <section class="page-section">
+    <div class="filter-row">
+      <a class="filter-pill active" href={sitePath('/archives/')}>全部 · {posts.length}</a>
+      {categories.map((category) => <a class="filter-pill" href={sitePath(`/topics/${category === '前端' ? 'frontend' : category === '工具' ? 'tools' : category === '系统' ? 'systems' : 'thinking'}/`)}>{category}</a>)}
+    </div>
+    <div class="archive-list">
+      {posts.map((post) => <ArticleCard post={post} />)}
+    </div>
+  </section>
+</BaseLayout>

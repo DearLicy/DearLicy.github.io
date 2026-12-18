@@ -1,0 +1,24 @@
+{
+  "name": "dearlicy-notes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "node scripts/run-astro.mjs dev",
+    "build": "node scripts/run-astro.mjs check && node scripts/run-astro.mjs build",
+    "check": "node scripts/run-astro.mjs check",
+    "preview": "node scripts/run-astro.mjs preview"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^4.3.0",
+    "@astrojs/rss": "^4.0.0",
+    "@astrojs/sitemap": "^3.2.1",
+    "astro": "^5.15.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@rollup/wasm-node": "4.71.1",
+    "typescript": "^5.7.3"
+  }
+}

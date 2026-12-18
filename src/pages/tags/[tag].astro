@@ -1,0 +1,27 @@
+---
+import { getCollection } from 'astro:content';
+import ArticleCard from '../../components/ArticleCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts', ({ data }) => !data.draft);
+  const tags = [...new Set(posts.flatMap((post) => post.data.tags))];
+  return tags.map((tag) => ({ params: { tag }, props: { tag } }));
+}
+
+const { tag } = Astro.props;
+const posts = (await getCollection('posts', ({ data }) => !data.draft && data.tags.includes(tag))).sort(
+  (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf()
+);
+---
+
+<BaseLayout title={`#${tag} · DearLicy Notes`} description={`浏览带有 ${tag} 标签的文章。`}>
+  <section class="simple-hero page-section">
+    <span class="eyebrow">TAG / COLLECTION</span>
+    <h1>#{tag}</h1>
+    <p>这个关键词下共有 {posts.length} 篇文章，继续沿着它探索相关问题。</p>
+  </section>
+  <section class="page-section">
+    <div class="article-grid">{posts.map((post) => <ArticleCard post={post} />)}</div>
+  </section>
+</BaseLayout>

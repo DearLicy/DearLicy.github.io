@@ -1,0 +1,35 @@
+---
+import { getCollection } from 'astro:content';
+import ArticleCard from '../../components/ArticleCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { topics } from '../../data/site';
+
+export function getStaticPaths() {
+  return topics.map((topic) => ({ params: { slug: topic.slug }, props: { topic } }));
+}
+
+const { topic } = Astro.props;
+const posts = (await getCollection('posts', ({ data }) => !data.draft && data.category === topic.category)).sort(
+  (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf()
+);
+---
+
+<BaseLayout title={`${topic.label} · DearLicy Notes`} description={topic.description}>
+  <section class="simple-hero page-section">
+    <span class={`eyebrow accent-${topic.accent}`}>{topic.index} / TOPIC</span>
+    <h1>{topic.label}<br /><em>专题路径。</em></h1>
+    <p>{topic.description}</p>
+  </section>
+  <section class="page-section topic-detail">
+    <div>
+      <span class="section-eyebrow">A SMALL COLLECTION</span>
+      <p>每篇文章都从一个具体问题出发，尽量保留决策过程、失败经验和可以继续实践的入口。</p>
+    </div>
+    <div class="topic-detail-aside"><span>READING LIST</span><strong>{String(posts.length).padStart(2, '0')} 篇文章</strong></div>
+  </section>
+  <section class="page-section">
+    <div class="article-grid">
+      {posts.length ? posts.map((post) => <ArticleCard post={post} />) : <p class="palette-hint">这个专题还在积累中。</p>}
+    </div>
+  </section>
+</BaseLayout>

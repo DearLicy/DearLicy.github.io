@@ -1,0 +1,74 @@
+---
+import { getCollection } from 'astro:content';
+import ArticleCard from '../components/ArticleCard.astro';
+import TopicCard from '../components/TopicCard.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig, topics } from '../data/site';
+import { sitePath } from '../utils/paths';
+
+const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf()
+);
+const featured = posts.find((post) => post.data.featured) ?? posts[0];
+const latest = posts.filter((post) => post.id !== featured?.id).slice(0, 4);
+---
+
+<BaseLayout description={siteConfig.description}>
+  <section class="hero page-section">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">{siteConfig.eyebrow}</div>
+        <h1>让知识<br /><em>变得可走。</em></h1>
+        <p class="hero-lede">{siteConfig.tagline} 这里记录软件、界面和独立项目，也记录那些让复杂问题变简单的方法。</p>
+        <div class="hero-actions">
+          <a class="button-primary" href={sitePath('/archives/')}>开始阅读 <span>↗</span></a>
+          <a class="button-quiet" href={sitePath('/about/')}>关于这个地方 <span>→</span></a>
+        </div>
+      </div>
+      <div class="hero-note">
+        <p>“教程的终点不是读懂，而是你能独立走完下一步。”</p>
+        <small>FIELD NOTE / 2026</small>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-section">
+    <div class="section-heading">
+      <div><span class="section-eyebrow">EXPLORE BY TOPIC</span><h2>从一个方向开始</h2></div>
+      <a href={sitePath('/topics/')}>全部专题 <span>↗</span></a>
+    </div>
+    <div class="topics-grid">
+      {topics.map((topic) => <TopicCard topic={topic} count={posts.filter((post) => post.data.category === topic.category).length} />)}
+    </div>
+  </section>
+
+  {featured && (
+    <section class="page-section">
+      <div class="section-heading">
+        <div><span class="section-eyebrow">EDITOR'S PICK</span><h2>值得先读</h2></div>
+        <span class="section-eyebrow">01 / FEATURED</span>
+      </div>
+      <div class="article-grid"><ArticleCard post={featured} featured /></div>
+    </section>
+  )}
+
+  <section class="page-section">
+    <div class="section-heading">
+      <div><span class="section-eyebrow">LATEST NOTES</span><h2>最近更新</h2></div>
+      <a href={sitePath('/archives/')}>文章归档 <span>↗</span></a>
+    </div>
+    <div class="article-grid">
+      {latest.map((post) => <ArticleCard post={post} />)}
+    </div>
+  </section>
+
+  <section class="manifesto page-section">
+    <h2>写给未来的自己，也写给正在解决问题的你。</h2>
+    <div class="manifesto-copy">
+      <p><strong>01 / 清楚</strong>先说明问题，再解释工具。每篇文章都尽量把背景、选择和结果放在同一条路径里。</p>
+      <p><strong>02 / 可执行</strong>代码、命令和配置都应该能被复制、验证，最终变成读者自己的经验。</p>
+      <p><strong>03 / 留白</strong>不追求把所有东西一次讲完。好的知识库会留下继续探索的入口。</p>
+      <p><strong>04 / 长期</strong>文章会被持续更新，重要的不是发布日期，而是它在下一次打开时依然有用。</p>
+    </div>
+  </section>
+</BaseLayout>

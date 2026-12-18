@@ -1,0 +1,82 @@
+---
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+---
+
+<div class="reading-toolbar" data-reading-toolbar data-slug={slug}>
+  <div class="reading-tool-group" aria-label="阅读设置">
+    <button type="button" data-font-size="down" aria-label="缩小字号">A−</button>
+    <button type="button" data-font-size="up" aria-label="放大字号">A＋</button>
+    <button type="button" data-reading-mode aria-label="切换专注阅读模式">◌</button>
+    <button type="button" data-bookmark aria-label="收藏文章" aria-pressed="false">☆</button>
+  </div>
+  <button class="share-button" type="button" data-share aria-label="分享文章">分享 <span>↗</span></button>
+</div>
+
+<script>
+  function initReadingToolbar() {
+    const toolbar = document.querySelector('[data-reading-toolbar]');
+    if (!toolbar || toolbar.hasAttribute('data-bound')) return;
+    toolbar.setAttribute('data-bound', 'true');
+    const root = document.documentElement;
+    const current = Number(localStorage.getItem('dearlicy-font-scale') ?? '1');
+    root.style.setProperty('--reading-scale', String(current));
+
+    toolbar.querySelectorAll('[data-font-size]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const direction = button.getAttribute('data-font-size') === 'up' ? 0.05 : -0.05;
+        const next = Math.min(1.15, Math.max(0.9, Number(root.style.getPropertyValue('--reading-scale') || 1) + direction));
+        root.style.setProperty('--reading-scale', next.toFixed(2));
+        localStorage.setItem('dearlicy-font-scale', next.toFixed(2));
+      });
+    });
+
+    toolbar.querySelector('[data-reading-mode]')?.addEventListener('click', () => {
+      document.body.toggleAttribute('data-reading-mode');
+    });
+
+    const bookmark = toolbar.querySelector<HTMLButtonElement>('[data-bookmark]');
+    const slug = toolbar.getAttribute('data-slug');
+    const bookmarkKey = 'dearlicy-bookmarks';
+    const getBookmarks = () => JSON.parse(localStorage.getItem(bookmarkKey) ?? '[]') as string[];
+    const updateBookmark = () => {
+      if (!bookmark || !slug) return;
+      const saved = getBookmarks().includes(slug);
+      bookmark.textContent = saved ? '★' : '☆';
+      bookmark.setAttribute('aria-pressed', String(saved));
+      bookmark.setAttribute('aria-label', saved ? '取消收藏文章' : '收藏文章');
+    };
+    updateBookmark();
+    bookmark?.addEventListener('click', () => {
+      if (!slug) return;
+      const bookmarks = getBookmarks();
+      const next = bookmarks.includes(slug) ? bookmarks.filter((item) => item !== slug) : [slug, ...bookmarks];
+      localStorage.setItem(bookmarkKey, JSON.stringify(next));
+      updateBookmark();
+    });
+
+    toolbar.querySelector('[data-share]')?.addEventListener('click', async () => {
+      const shareData = { title: document.title, url: window.location.href };
+      const browserNavigator = navigator as Navigator & {
+        share?: (data: { title: string; url: string }) => Promise<void>;
+        clipboard?: Clipboard;
+      };
+      if (typeof browserNavigator.share === 'function') {
+        await browserNavigator.share(shareData).catch(() => undefined);
+      } else {
+        await browserNavigator.clipboard?.writeText(window.location.href);
+        const button = toolbar.querySelector('[data-share]');
+        if (button) button.innerHTML = '已复制 <span>✓</span>';
+        window.setTimeout(() => {
+          if (button) button.innerHTML = '分享 <span>↗</span>';
+        }, 1800);
+      }
+    });
+  }
+
+  initReadingToolbar();
+  document.addEventListener('astro:page-load', initReadingToolbar);
+</script>

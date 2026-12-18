@@ -1,0 +1,144 @@
+---
+interface Props {
+  indexUrl: string;
+  base: string;
+}
+
+const { indexUrl, base } = Astro.props;
+---
+
+<div class="command-palette" data-command-palette data-index-url={indexUrl} data-base={base} hidden>
+  <button class="palette-backdrop" type="button" data-command-close aria-label="关闭搜索"></button>
+  <div class="palette-dialog" role="dialog" aria-modal="true" aria-labelledby="palette-title">
+    <div class="palette-header">
+      <span class="palette-icon" aria-hidden="true">⌕</span>
+      <label id="palette-title" class="sr-only" for="palette-input">搜索文章</label>
+      <input id="palette-input" data-command-input type="search" placeholder="搜索文章、标签或主题…" autocomplete="off" />
+      <kbd>ESC</kbd>
+    </div>
+    <div class="palette-results" data-command-results aria-live="polite">
+      <p class="palette-hint">输入关键词开始搜索</p>
+    </div>
+    <div class="palette-footer"><span>↑↓ 选择</span><span>↵ 打开</span><span>ESC 关闭</span></div>
+  </div>
+</div>
+
+<script>
+  interface SearchEntry {
+    title: string;
+    description: string;
+    category: string;
+    tags: string[];
+    url: string;
+  }
+
+  function initCommandPalette() {
+    const palette = document.querySelector<HTMLElement>('[data-command-palette]');
+    if (!palette || palette.hasAttribute('data-bound')) return;
+    palette.setAttribute('data-bound', 'true');
+    const input = palette.querySelector<HTMLInputElement>('[data-command-input]');
+    const results = palette.querySelector<HTMLElement>('[data-command-results]');
+    const closeButtons = palette.querySelectorAll('[data-command-close]');
+    if (!(input instanceof HTMLInputElement) || !results) return;
+
+    let entries: SearchEntry[] = [];
+    let activeIndex = -1;
+
+    const withBase = (path: string) => {
+      const base = palette.getAttribute('data-base')?.replace(/\/$/, '') ?? '';
+      return `${base}${path}` || '/';
+    };
+
+    const close = () => {
+      palette.hidden = true;
+      document.body.classList.remove('has-modal');
+      input.value = '';
+      activeIndex = -1;
+    };
+
+    const render = (query = '') => {
+      const normalized = query.trim().toLowerCase();
+      const matches = entries
+        .filter((entry) => {
+          if (!normalized) return true;
+          return [entry.title, entry.description, entry.category, ...(entry.tags ?? [])]
+            .join(' ')
+            .toLowerCase()
+            .includes(normalized);
+        })
+        .slice(0, 8);
+
+      results.replaceChildren();
+      if (!matches.length) {
+        const empty = document.createElement('p');
+        empty.className = 'palette-hint';
+        empty.textContent = '没有找到匹配内容';
+        results.append(empty);
+        return;
+      }
+
+      matches.forEach((entry, index) => {
+        const link = document.createElement('a');
+        link.className = 'palette-result';
+        link.href = withBase(entry.url);
+        link.dataset.index = String(index);
+        link.innerHTML = `<span class="result-index">0${index + 1}</span><span class="result-copy"><strong></strong><small></small></span><span class="result-arrow">↗</span>`;
+        const title = link.querySelector('strong');
+        const description = link.querySelector('small');
+        if (title) title.textContent = entry.title;
+        if (description) description.textContent = `${entry.category} · ${entry.description}`;
+        results.append(link);
+      });
+      activeIndex = -1;
+    };
+
+    const open = async () => {
+      palette.hidden = false;
+      document.body.classList.add('has-modal');
+      input.focus();
+      if (!entries.length) {
+        try {
+          const indexUrl = palette.getAttribute('data-index-url');
+          if (!indexUrl) return;
+          const response = await fetch(indexUrl);
+          entries = (await response.json()) as SearchEntry[];
+          render(input.value);
+        } catch {
+          results.innerHTML = '<p class="palette-hint">搜索索引暂时不可用</p>';
+        }
+      } else {
+        render(input.value);
+      }
+    };
+
+    document.querySelectorAll('[data-command-open]').forEach((button) => button.addEventListener('click', open));
+    closeButtons.forEach((button) => button.addEventListener('click', close));
+    input.addEventListener('input', () => render(input.value));
+    input.addEventListener('keydown', (event) => {
+      const links = [...results.querySelectorAll('a')];
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        activeIndex = Math.min(activeIndex + 1, links.length - 1);
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        activeIndex = Math.max(activeIndex - 1, 0);
+      }
+      if (event.key === 'Enter' && links[activeIndex]) {
+        event.preventDefault();
+        links[activeIndex].click();
+      }
+      links.forEach((link, index) => link.classList.toggle('selected', index === activeIndex));
+    });
+    document.addEventListener('keydown', (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        open();
+      }
+      if (event.key === 'Escape' && !palette.hidden) close();
+    });
+  }
+
+  initCommandPalette();
+  document.addEventListener('astro:page-load', initCommandPalette);
+</script>

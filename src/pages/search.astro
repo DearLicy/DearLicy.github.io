@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { sitePath } from '../utils/paths';
+---
+
+<BaseLayout title="搜索 · DearLicy Notes" description="搜索知识库中的文章、标签和主题。">
+  <section class="simple-hero page-section">
+    <span class="eyebrow">SEARCH THE NOTES</span>
+    <h1>找到下一篇<br /><em>值得读的文章。</em></h1>
+    <p>搜索标题、摘要、标签和正文关键词。所有索引都在构建时生成，不依赖后端。</p>
+  </section>
+  <section class="page-section search-page-section">
+    <label class="search-page-input"><span>⌕</span><input type="search" data-page-search placeholder="输入关键词，例如 Astro、界面、部署…" /></label>
+    <div class="search-page-results" data-page-results><p class="palette-hint">输入关键词开始搜索</p></div>
+  </section>
+</BaseLayout>
+
+<script define:vars={{ indexUrl: sitePath('/search-index.json'), base: import.meta.env.BASE_URL }}>
+  const input = document.querySelector('[data-page-search]');
+  const results = document.querySelector('[data-page-results]');
+  let entries = [];
+  const withBase = (path) => `${base.replace(/\/$/, '')}${path}` || '/';
+  const render = (value) => {
+    if (!results) return;
+    const query = value.trim().toLowerCase();
+    const matches = entries.filter((entry) => !query || [entry.title, entry.description, entry.category, ...(entry.tags ?? [])].join(' ').toLowerCase().includes(query));
+    results.replaceChildren();
+    if (!matches.length) {
+      const empty = document.createElement('p');
+      empty.className = 'palette-hint';
+      empty.textContent = '没有找到匹配内容';
+      results.append(empty);
+      return;
+    }
+    matches.forEach((entry) => {
+      const link = document.createElement('a');
+      link.className = 'search-page-result';
+      link.href = withBase(entry.url);
+      link.innerHTML = '<span class="result-copy"><strong></strong><small></small></span><span>↗</span>';
+      link.querySelector('strong').textContent = entry.title;
+      link.querySelector('small').textContent = `${entry.category} · ${entry.description}`;
+      results.append(link);
+    });
+  };
+  fetch(indexUrl).then((response) => response.json()).then((data) => { entries = data; }).catch(() => undefined);
+  input?.addEventListener('input', () => render(input.value));
+</script>
